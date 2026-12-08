@@ -97,3 +97,10 @@ venv/
 ## operating system files
 .DS_Store
 Thumbs.db
+
+# Never commit game data or saves
+*.esm
+*.esp
+*.bsa
+*.omwsave
+*.local
