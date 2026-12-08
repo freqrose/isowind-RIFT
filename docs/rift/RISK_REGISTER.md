@@ -11,3 +11,7 @@
 | Direct host needs port forwarding | High | Medium | README | LAN test first; relay later |
 | Cannot test two clients on one PC | UNKNOWN | High | Not documented | Find a second machine or test option |
 | Semi-manual workflow errors (missed output, typos) | Medium | Low | Process | Paste exact output; label unverified claims |
+| Host/join never tested or recorded | UNKNOWN | High | Decision 8 | Re-run a recorded two-client test before relying on multiplayer results |
+| Spike 1 did not test client-side tampering with own health | Medium | High | Spike 1 notes | Spike 2/3: check whether client packets overwrite server-set health |
+| Actor/NPC simulation is client-authoritative (cell authority held by a player's client) | High | High | Log: `Authority of cell ... is now <player>`; `ObjectSpawn` from `CLIENT_GAMEPLAY` | Before designing minion waves, test server-only spawned actors and who runs their AI |
+| Default respawn teleports player to a default cell | Certain | Low | Log after death at 22:51:25 | Own the respawn through the `OnPlayerDeath` validator |

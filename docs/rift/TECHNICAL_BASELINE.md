@@ -30,10 +30,11 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ## Known issues
 1. **Qt download timeouts.** aqtinstall timed out reading from mirror `ftp.fau.de` (`Read timed out`) on `qttools`. The script then treated the partial `MSVC2022_64\deps\Qt` folder as complete, and CMake failed with `Could NOT find Qt6LinguistTools`. Fix: delete `MSVC2022_64\deps\Qt` and rerun; it needed more than one retry.
 2. Free disk space on C: was about 28 GB before Visual Studio; keep a margin during builds.
+3. Server prints `[ERR] Could not find Lua CJSON` and falls back to dkjson (slower). Harmless so far.
 
 ## Gate 0 status
 | Check | Status |
 |---|---|
 | Unmodified upstream builds from documented steps | PASSED |
 | Single-player launches | PASSED (user-reported) |
-| Two clients host/join, recorded | **NOT DONE** |
+| Two clients host/join, recorded | **ASSUMED working (user decision, 8 Dec 2026); no recorded test** |
