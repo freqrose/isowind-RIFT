@@ -55,3 +55,37 @@ Server Lua decides the damage amount, lowers health once, and pushes it to the c
 - Whether a client can undo or ignore the server's health change locally.
 - Range, team and visibility validation (no position/team API read yet).
 - Two-player consistency; cooldown and already-dead behavior.
+
+## Spike 1 addendum: second server session, 23:02-23:06 (VERIFIED from log)
+- The server read fractional health `35.63353729248`. Damage the game itself dealt (a hostile creature) is simulated by the client and reported; the server did not compute it.
+- Death fired once each time: 23:06:03 and 23:06:24 (`ID_PLAYER_DEATH`, one `OnPlayerDeath`).
+- **Cooldown still not demonstrated.** Attacks one second apart (23:06:02/03 and 23:06:22/23) were both accepted: the check compares whole `os.time()` seconds (`1 < 1` is false). Changed to 2 s in the next version. A good test needs two commands within about a second.
+- **Already-dead rejection still not exercised.**
+- Player name lookup is exact: `Gusztávo` (no accent) -> `no such player online`.
+- Typing commands in the server console sends them as chat ("said to everyone"), not as commands. Use game chat.
+- Log wording bug fixed: rejections from `/riftspawn` were logged as "rejected attack".
+
+## Spike 2 part 1: server-side spawn (VERIFIED from log)
+- `/riftspawn rat` -> `spawned Rat as 0-15` (23:03:41); `/riftspawn` with no argument -> Rat `0-16`; `/riftspawn mudcrab` -> `0-17`; `zzz` -> rejected by the allowlist.
+- The creature appeared and was hostile: within 3 s the client reported `ObjectHit ... for players: Gusztávó`. (The attacker is not printed in that line; timing suggests the new creature.) Imperial Guards then killed each spawn (`Imperial Guard 474381-0 has successfully hit Rat 0-15`).
+- Deaths of server-spawned creatures are reported by the client: `OnActorDeath ... 0-15, deathReason: killed by actor Imperial Guard 474381-0`.
+- A server-script spawn did not produce a client `OnObjectSpawn` event.
+- Hit reports carry attacker refId and uniqueIndex but no damage amount.
+
+## AI orders (VERIFIED from code; not yet run)
+`logicHandler.SetAIForActor(cell, actorUniqueIndex, action, targetPid, targetUniqueIndex, posX, posY, posZ, distance, duration, shouldRepeat)`:
+- saves non-ACTIVATE packages in `cell.data.objectData[id].ai` and `cell.data.packets.ai`, then `cell:QuicksaveToDrive()`;
+- builds the packet for **`cell.authority`** and sends it to all cell visitors (`tes3mp.SendActorAI(true, false)`) so a new authority can resume it.
+So orders are *executed by the authority player's client*. `logicHandler.SetCellAuthority(pid, cellDescription)` exists. Actions: `CANCEL ACTIVATE COMBAT ESCORT FOLLOW TRAVEL WANDER`.
+
+## Match module v0.2, solo test (VERIFIED from server log, 9 Dec 01:59-02:08)
+- **Cell size 8192 confirmed.** The `/riftstart` self-check passed twice: anchor positions computed to cells `-1, -7` and `0, -7`, matching the game's own cell names. Bases are placed 3000 units apart (blue `-2761,-56679`, red `239,-56679` in the first match).
+- **Solo match flow works:** join, start (teleport to base), countdown, active, scoring. A second `/riftstart` after the first match ended was accepted (rematch).
+- **Respawn at team base works.** After each death the game's own respawn moved the player to cell `0, -7` at death+5 s, and RIFT's teleport back to the blue base followed at death+7 s (`config.deathTime` appears to be 5).
+- **Cooldown verified:** `/riftattack` one second after an accepted attack was rejected (02:04:57).
+- **Win at 5 kills is consistent with the log:** after the fifth death there was no respawn teleport. The win message itself is not in the server log (broadcasts were not logged until v0.3); needs on-screen confirmation.
+- **Minions:** with `/riftminions on`, two waves of six (blue and red) were spawned, the 12-minion cap held, and `TRAVEL` orders were sent to cell authority pid 0 without errors (`SetCellAuthority` ran at match start). Movement is not logged, so behavior is unobserved. No `OnObjectHit` or `OnActorDeath` appeared for the minions in two minutes.
+- **Server-spawned creatures persist across sessions and come back:** `Rat 0-15` (spawned in the previous session) fought again at 02:00:08; `mudcrab 0-17` was activated at 02:05:46. Minions will persist too unless deleted.
+
+### Still untested
+Two players; range check; friendly-fire block; natural PvP kill credit; minion behavior and team targeting; `logicHandler.DeleteObject` on spawned actors (body not read).
